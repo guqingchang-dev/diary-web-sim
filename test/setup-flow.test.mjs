@@ -92,6 +92,7 @@ globalThis.fetch = async (url, opts) => {
   }
   const body = JSON.parse(opts.body);
   globalThis.__bodies.push({ url, body });
+  if (globalThis.__modelMock.failFullOnce && body.temperature !== undefined) { globalThis.__modelMock.failFullOnce = false; throw new TypeError('Failed to fetch'); }
   if (body.stream === true) {
     if (globalThis.__modelMock.failStream) return { ok: false, status: 400, text: async () => 'stream unsupported' };
     return new Response(url.endsWith('/responses') ? respSse : chatSse);
@@ -287,5 +288,14 @@ check('回退后走了 stream:false 一次返回', globalThis.__bodies.some(x =>
 check('回合上写明了不支持流式', ($('storyLog').children[0]?.innerHTML || '').includes('不支持流式'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
+// ---------- 9. 完整请求体被拒，最小请求体重试 ----------
+console.log('9. 最小请求体重试');
+globalThis.__modelMock.failFullOnce = true;
+globalThis.__bodies = [];
+$('startApiBtn').click();
+await sleep(300);
+check('完整请求体被拒后重试了最小请求体', globalThis.__bodies.length >= 2 && !('temperature' in (globalThis.__bodies[1]?.body || {})) && globalThis.__bodies[1]?.body?.model === 'mock-model');
+check('最小请求体重试后回合写出来了', ($('storyLog').children.at(-1)?.innerHTML || '').includes('正文内容足够长'));
+check('回合上写明了最小请求体重试', ($('storyLog').children.at(-1)?.innerHTML || '').includes('最小请求'));
 if (globalThis.__alerts.length) console.log('alerts:', globalThis.__alerts);
 process.exit(fail ? 1 : 0);

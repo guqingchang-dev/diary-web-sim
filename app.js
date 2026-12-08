@@ -83,7 +83,7 @@ diag = url.includes('/plan')
 : '浏览器能连通这个地址，但真正的错误被跨域策略盖住了。先检查地址和 Key 是否配套（Agent Plan 的 Key 只认 /api/plan/v3，普通按量 Key 只认 /api/v3），再确认 Key 有效且有这个模型的权限；AMD 的接口本身不支持网页直连。';
 }
 catch { diag = '浏览器连不上这个地址：检查 baseUrl 有没有打错，网络能不能打开这个接口。'; }
-throw new Error(`连不上模型接口（${e.message}）。${diag}`);
+throw new TypeError(`连不上模型接口（${e.message}）。${diag}`);
 }
 finally { clearTimeout(timer); }
 }
@@ -202,7 +202,7 @@ const { param: thinkingParam, effort, budget } = thinkingParams();
 const headers = { 'Content-Type': 'application/json', ...(cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}` } : {}) };
 const t0 = Date.now();
 const streamWanted = cfg.streaming && onProgress !== undefined;
-const chatBody = (stream, useJson) => ({
+const chatBody = (stream, useJson, minimal) => minimal ? { model: cfg.model, messages, stream: false } : ({
 model: cfg.model, messages, temperature: cfg.temperature ?? 1.0,
 ...(cfg.topP != null ? { top_p: cfg.topP } : {}),
 ...(cfg.maxTokens != null ? { max_tokens: cfg.maxTokens } : {}),
@@ -213,7 +213,7 @@ thinking: thinkingParam,
 stream,
 ...(stream ? { stream_options: { include_usage: true } } : {}),
 });
-const responsesBody = (stream) => ({
+const responsesBody = (stream, minimal) => minimal ? { model: cfg.model, input: messages } : ({
 model: cfg.model, input: messages, temperature: cfg.temperature ?? 1.0,
 ...(cfg.topP != null ? { top_p: cfg.topP } : {}),
 ...(cfg.maxTokens != null ? { max_output_tokens: cfg.maxTokens } : {}),
@@ -222,54 +222,68 @@ thinking: thinkingParam,
 text: { format: { type: 'json_object' } },
 ...(stream ? { stream: true } : {}),
 });
-async function postChat(useJson) {
-try { return await postJson(`${base}/chat/completions`, chatBody(false, useJson), headers); }
-catch (e) { if (useJson && String(e.message).includes('400')) return await postJson(`${base}/chat/completions`, chatBody(false, false), headers); throw e; }
+async function postChat(useJson, minimal) {
+try { return await postJson(`${base}/chat/completions`, chatBody(false, useJson, minimal), headers); }
+catch (e) { if (useJson && String(e.message).includes('400')) return await postJson(`${base}/chat/completions`, chatBody(false, false, minimal), headers); throw e; }
 }
 const extractChatText = (data) => { const m = data.choices?.[0]?.message ?? {}; return typeof m.content === 'string' ? m.content : ''; };
+// 完整请求体被拒时（Failed to fetch 会把真实原因盖住），用最小请求体重试一次：
+// 只发模型 + 消息，不带温度/思考/JSON 格式/Token 上限。重试成功说明是附加字段不被接口接受；
+// 重试也失败，说明这个接口的响应浏览器根本读不到。
+async function attempt(minimal) {
 let rawText = '', reasoning = '', fellBack = false;
+const streamWantedHere = streamWanted && !minimal;
 if (cfg.apiStyle === 'responses') {
 const url = `${base}/responses`;
-if (streamWanted) {
+if (streamWantedHere) {
 try {
-const s = await streamResponses(url, responsesBody(true), headers, onProgress);
+const s = await streamResponses(url, responsesBody(true, minimal), headers, onProgress);
 rawText = s.text; reasoning = s.reasoning;
 assertNotTruncated({ status: s.status, incomplete_details: { reason: s.incompleteReason } }, 'responses', rawText);
 } catch (e) {
 if (e instanceof StreamFallback) {
 fellBack = true;
-const data = await postJson(url, responsesBody(false), headers);
+const data = await postJson(url, responsesBody(false, minimal), headers);
 rawText = extractResponsesText(data); reasoning = extractReasoning(data, 'responses'); assertNotTruncated(data, 'responses', rawText);
 } else throw e;
 }
 } else {
-const data = await postJson(url, responsesBody(false), headers);
+const data = await postJson(url, responsesBody(false, minimal), headers);
 rawText = extractResponsesText(data); reasoning = extractReasoning(data, 'responses'); assertNotTruncated(data, 'responses', rawText);
 }
 } else {
 const url = `${base}/chat/completions`;
-if (streamWanted) {
+if (streamWantedHere) {
 try {
-const s = await streamChat(url, chatBody(true, true), headers, onProgress);
+const s = await streamChat(url, chatBody(true, true, minimal), headers, onProgress);
 rawText = s.text; reasoning = s.reasoning;
 assertNotTruncated({ choices: [{ finish_reason: s.finishReason }] }, 'chat', rawText);
 } catch (e) {
 if (e instanceof StreamFallback) {
 fellBack = true;
-const data = await postChat(true);
+const data = await postChat(true, minimal);
 rawText = extractChatText(data); reasoning = extractReasoning(data, 'chat'); assertNotTruncated(data, 'chat', rawText);
 } else throw e;
 }
 } else {
-const data = await postChat(true);
+const data = await postChat(true, minimal);
 rawText = extractChatText(data); reasoning = extractReasoning(data, 'chat'); assertNotTruncated(data, 'chat', rawText);
 }
+}
+return { rawText, reasoning, fellBack };
+}
+let rawText, reasoning, fellBack, minimalFallback = false;
+try { ({ rawText, reasoning, fellBack } = await attempt(false)); }
+catch (e) {
+if (e instanceof TypeError) { onProgress?.onReset?.(); ({ rawText, reasoning, fellBack } = await attempt(true)); minimalFallback = true; }
+else throw e;
 }
 const parsed = parseModelJson(rawText);
 const out = kind === 'ending' ? validateEndingGen(parsed) : validateTurnGen(parsed);
 out.reasoning = reasoning || '';
 out.thinkMs = Date.now() - t0;
 out.fellBack = fellBack;
+out.minimalFallback = minimalFallback;
 return out;
 }
 async function callModelWithRetry(brief, kind, onProgress) {
@@ -420,7 +434,7 @@ const sink = beginLive();
 try { return await callModelWithRetry(brief, kind, sink); }
 finally { endLive(); }
 }
-const turnThinkFields = (gen) => ({ reasoning: gen.reasoning || '', thinkMs: gen.thinkMs || 0, ...(gen.fellBack ? { streamNote: '这个接口不支持流式，已自动改用一次返回。' } : {}) });
+const turnThinkFields = (gen) => ({ reasoning: gen.reasoning || '', thinkMs: gen.thinkMs || 0, ...(gen.fellBack ? { streamNote: '这个接口不支持流式，已自动改用一次返回。' } : {}), ...(gen.minimalFallback ? { streamNote: '完整请求体被接口拒了，已用最小请求（只发模型+消息）重试成功。温度/思考/JSON 格式这些附加字段可能不被这个接口接受。' } : {}) });
 
 // ---------- 流程：程序先结算，模型后写字 ----------
 function recentTurns() { return (ui.state.turns || []).filter(t => t.entryNo === ui.state.entryNo).slice(-3);}
