@@ -73,14 +73,14 @@ const ctrl = new AbortController();
 const timer = setTimeout(() => ctrl.abort(), 180000);
 try { return await fetch(url, { ...init, signal: ctrl.signal }); }
 catch (e) {
-if (e && e.name === 'AbortError') throw new Error('连不上模型接口：180 秒没回音。接口地址可能不对（比如方舟地址多了 /plan），或者网络被拦了。');
+if (e && e.name === 'AbortError') throw new Error('连不上模型接口：180 秒没回音。接口地址或 Key 可能不对（Agent Plan 的 Key 只认 /api/plan/v3，普通按量 Key 只认 /api/v3），或者网络被拦了。推理模型单次生成可能要几分钟，超时也可能是模型还在想。');
 if (!(e instanceof TypeError)) throw e;
 let diag;
 try {
 await fetch(url, { method: 'GET', mode: 'no-cors' });
 diag = url.includes('/plan')
-? '接口地址里多了 /plan：方舟正确的地址是 https://ark.cn-beijing.volces.com/api/v3，改了再试。'
-: '浏览器能连通这个地址，但真正的错误被跨域策略盖住了（地址错了、Key 无效都会这样）。先检查 baseUrl（方舟是 /api/v3），再确认 Key 有效且有这个模型的权限；AMD 的接口本身不支持网页直连。';
+? '地址和 Key 得配套：/api/plan/v3 是 Agent Plan 专用的，得配 Agent Plan 的专属 Key（ark- 开头）；普通按量 Key 走 /api/v3。配套错了就 401。'
+: '浏览器能连通这个地址，但真正的错误被跨域策略盖住了。先检查地址和 Key 是否配套（Agent Plan 的 Key 只认 /api/plan/v3，普通按量 Key 只认 /api/v3），再确认 Key 有效且有这个模型的权限；AMD 的接口本身不支持网页直连。';
 }
 catch { diag = '浏览器连不上这个地址：检查 baseUrl 有没有打错，网络能不能打开这个接口。'; }
 throw new Error(`连不上模型接口（${e.message}）。${diag}`);
