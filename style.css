@@ -66,6 +66,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:
 .xrow{display:flex;gap:8px;margin-top:10px}
 .xrow input{flex:1;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:11px;font-size:15px}
 .prompt-preview{background:#0f0c0a;border:1px solid var(--border);border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto;font-size:13px;line-height:1.6}
+[hidden]{display:none!important}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto;z-index:50}
 .modal-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:640px;width:100%}
 .mcp-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:12px}
