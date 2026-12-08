@@ -76,7 +76,12 @@ catch (e) {
 if (e && e.name === 'AbortError') throw new Error('连不上模型接口：180 秒没回音。接口地址可能不对（比如方舟地址多了 /plan），或者网络被拦了。');
 if (!(e instanceof TypeError)) throw e;
 let diag;
-try { await fetch(url, { method: 'GET', mode: 'no-cors' }); diag = '浏览器能连通这个地址，但接口不允许网页直接调用。AMD 的接口就是这种情况，换 DeepSeek 或火山方舟。'; }
+try {
+await fetch(url, { method: 'GET', mode: 'no-cors' });
+diag = url.includes('/plan')
+? '接口地址里多了 /plan：方舟正确的地址是 https://ark.cn-beijing.volces.com/api/v3，改了再试。'
+: '浏览器能连通这个地址，但真正的错误被跨域策略盖住了（地址错了、Key 无效都会这样）。先检查 baseUrl（方舟是 /api/v3），再确认 Key 有效且有这个模型的权限；AMD 的接口本身不支持网页直连。';
+}
 catch { diag = '浏览器连不上这个地址：检查 baseUrl 有没有打错，网络能不能打开这个接口。'; }
 throw new Error(`连不上模型接口（${e.message}）。${diag}`);
 }
