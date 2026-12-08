@@ -38,12 +38,12 @@
 ## 三种玩法
 
 1. **离线模拟器直接开玩**：不调模型也能完整跑循环：选段 → 选 A/B/C/X → 程序结算 → 下一回合 → 结局 → Step 7 → 翻页。离线时正文区显示明确标注的短文（程序按本段牵引 + 结算结果拼出来，不冒充模型正文），数值、台账、日期照常推进。接上 API 后同一存档可以继续用模型重写。
-2. **用自填 API 实跑**：模型设置里填 DeepSeek、火山方舟豆包或自定义 OpenAI 兼容接口（含 AMD Token Factory 示例：Base URL `https://developer.amd.com.cn/radeon/api/v1`，模型名一字不差，Key 自己贴）。支持 `chat/completions` 与 `responses` 两种风格，支持 `response_format: json_object`，不支持时用文本解析兜底并在界面上明说。思考开关默认关（`reasoning_effort: none`，跳过自我审查）。
+2. **用自填 API 实跑**：模型设置里填 DeepSeek、火山方舟豆包或自定义 OpenAI 兼容接口（含 AMD Token Factory 示例：Base URL `https://developer.amd.com.cn/radeon/api/v1`，模型名一字不差，Key 自己贴）。支持 `chat/completions` 与 `responses` 两种风格，支持 `response_format: json_object`，不支持时用文本解析兜底并在界面上明说。模型设置字段照空间全量对齐：温度（0–2）、Top P（0–1，留空不设置）、上下文消息数量（留空无限制，日记每回合只发一条系统消息加一条简报，这项先存着暂不影响生成）、思考强度六档（关闭/自动/低/中/高/自定，自定档可填 token 预算）、流式输出开关、最大 Token 数（留空无限制）。流式开时一边生成一边在剧场实时显示正文与思考过程（💡 深度思考面板，带读秒与思考等级），写完的回合留一张可折叠的深度思考卡；个别不支持流式的接口自动回退一次返回，并在回合上明说。被最大 Token 数截断时报空间原样的错，不存半截回合。
 3. **生成官端 DM Prompt**：把 3.2.56 全文 + 当前卡带拼成一份可复制的 system prompt，贴到 Tavo / Kelivo / Chatbox / SillyTavern 也能跑。注意：外带版的数值结算靠提示词走，不如本站的程序结算准。
 
 ## Key 只存本地
 
-API Key 只存在浏览器 `localStorage`，只发给用户在模型设置里填的那个 endpoint，绝不发给别处。示例里不写真实 Key。进度也存在浏览器本地（`localStorage` 自动存档 + 继续接着玩横幅），换设备要先「导出存档 JSON」再到新设备「导入」。另可导出整篇日记 `.md` 与 Prompt `.txt`。
+API Key 只存在浏览器 `localStorage`，只发给用户在模型设置里填的那个 endpoint，绝不发给别处。示例里不写真实 Key。进度也存在浏览器本地（`localStorage` 自动存档 + 继续接着玩横幅），换设备要先「导出存档 JSON」再到新设备「导入」。另可导出整篇日记 `.md` 与 Prompt `.txt`。**存为预设**：开局页「存为预设」面板，起个名、点空槽把当前表单存进 5 个浏览器本地槽位；点有内容的槽把那份预设套用到表单，点两次覆盖；卡片上有套用/编辑/删除（删要确认两步），另有清空全部。存之前按空间的规则校验（18 项必填、首篇核心时段不能是凌晨、核心事件 ≤80 字）。不用存也能直接开始。
 
 ## 文件清单
 
@@ -51,18 +51,19 @@ API Key 只存在浏览器 `localStorage`，只发给用户在模型设置里填
 |---|---|
 | `index.html` | 首页开局（含 inline 模型设置卡） + 沉浸剧场 |
 | `style.css` | 移动优先样式，HUD 可折叠 |
-| `app.js` | 界面、流程、API 直连、存档、导出 |
+| `app.js` | 界面、流程、API 直连（流式 SSE + 深度思考）、预设 5 槽、存档、导出 |
 | `engine/diary-core.js` | 程序结算核心（Step 0–7、日期、台账、防复读） |
 | `engine/diary-prompt.js` | 系统提示词拼装、任务简报、JSON 校验、离线草稿 |
 | `engine/presets.js` | 空白卡带模板（预设留空，自己填；不含角色卡带） |
 | `engine/engine-3.2.56.md` | 引擎原文中文版，一字未改 |
 | `engine/engine-3.2.56-mixed.md` | 引擎原文中英混搭版，一字未改 |
-| `test/core.test.mjs` | 结算单测（`node test/core.test.mjs`） |
+| `test/core.test.mjs` | 结算单测（`node test/core.test.mjs`，15 组） |
+| `test/setup-flow.test.mjs` | 流程测试：跑真实 `app.js`（DOM stub + mock fetch），59 组——预设存/套用/覆盖/删/清空、请求体字段、流式 SSE 解析、思考自定预算、流式回退、离线开玩（`node test/setup-flow.test.mjs`） |
 | `.nojekyll` | GitHub Pages 直出标记 |
 
 ## 已知未实测项（诚实标注，不盖）
 
-- 真 API 未跑通：`chat/completions` 与 `responses` 两种调用、JSON 模式、思考开关，都是按空间 `external.ts` 的写法照搬的，还没拿真实 Key 跑过一回合。先拿 DeepSeek 或 AMD 免费额度跑一章再当真。
+- 真 API 未跑通：`chat/completions` 与 `responses` 两种调用、JSON 模式、思考开关、流式 SSE，都是按空间 `external.ts` 的写法照搬的，mock fetch 上 59 组断言全过，但还没拿真实 Key 跑过一回合。先拿 DeepSeek 或 AMD 免费额度跑一章再当真。
 - 长篇 Tier 跃迁未实测：单测只覆盖了结算数学，Tier 2→3、3→4、7→8 的跨篇长跑、蝴蝶长链、未兑现的套满 3 条后的裁减，都还没在真模型上跑过。
 - 离线草稿是程序模板短文，不是模型正文；离线结局的引信与六段种子是占位文本，接 API 后由模型补。
 - 浏览器直接调 API 时，部分服务商可能因 CORS 拦住，这时需要一个很小的中转代理（本站没有内置，空间版是靠服务器端代调才绕过的）。

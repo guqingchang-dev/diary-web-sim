@@ -52,15 +52,9 @@
 <form class="setup-form" onsubmit="return false;">
 
 <section aria-label="预选卡带" class="setup-section">
-<div class="section-head"><h2 class="font-diary">预选卡带</h2><span class="muted">1 张卡 · 空白模板</span></div>
-<p class="muted">点卡片上的「套用」整份套进下面的表单，套完每一项照样能改；不套用也没关系，游戏就按表单里现在的内容开始。卡带不进仓库，填好只存在你自己的浏览器里。</p>
-<div class="preset-grid">
-<article class="preset-card">
-<div class="preset-top"><span class="preset-title font-diary">空白卡带 · 自己填</span><span class="preset-badge">空白</span></div>
-<p class="preset-meta">空白模板 · 表单自己填</p>
-<div class="preset-actions"><button type="button" class="preset-apply" onclick="var s=document.getElementById('presetSelect');s.value='blank';s.dispatchEvent(new Event('change'))">▶ 套用</button></div>
-</article>
-</div>
+<div class="section-head"><h2 class="font-diary">预选卡带</h2><span class="muted" id="presetCount">1 张卡 · 我的槽位 0/5</span></div>
+<p class="muted">点卡片上的「套用」整份套进下面的表单，套完每一项照样能改；铅笔是把卡载入表单编辑，垃圾桶是删卡。不套用也没关系，游戏就按表单里现在的内容开始。卡带不进仓库，填好只存在你自己的浏览器里。</p>
+<div class="preset-grid" id="presetGrid"></div>
 <select id="presetSelect" hidden></select>
 </section>
 
@@ -101,6 +95,22 @@
 </div>
 </section>
 
+<section class="card" id="savePresetPanel" aria-label="存为预设">
+<div class="section-head"><h2 class="font-diary">💾 存为预设</h2></div>
+<p class="muted">不用存也能直接开始：点最下面的「开始游戏」就按表单现在的内容开局。想留着这份设定下次点卡片就能用，就在这里给它起个名、挑个槽位存下来。</p>
+<label class="field"><span>预设名字</span><input type="text" id="presetName" placeholder="给这张卡起个名" /></label>
+<div id="presetEditBar" class="edit-bar" hidden>
+<span id="presetEditText"></span>
+<button class="btn primary compact-btn" id="presetSaveEditBtn" type="button">✓ 保存修改</button>
+<button class="btn ghost compact-btn" id="presetCancelEditBtn" type="button">✕ 取消编辑</button>
+</div>
+<div class="slot-grid" id="presetSlots"></div>
+<p class="muted" id="presetFullNote" hidden>5 个槽位都满了：覆盖任意一张，或者先去上面删掉一张再存新的。</p>
+<p class="save-error" id="presetSaveError" role="alert" hidden></p>
+<p class="save-notice" id="presetSaveNotice" role="status" hidden></p>
+<div class="preset-clear-row"><button type="button" class="link-btn" id="presetClearAllBtn">清空全部预设</button></div>
+</section>
+
 <article class="card" id="apiModal" aria-label="模型设置">
 <div class="api-head">
 <div class="api-head-copy"><h2 class="font-diary">模型设置 · 谁来写这本日记</h2>
@@ -122,14 +132,21 @@
 <label class="field"><span>模型</span><span class="hint" id="apiModelHint">接口那边的模型名，照对方文档填。</span><input type="text" id="apiModel" placeholder="deepseek-chat" /></label>
 <div id="apiStyleRow"><label class="field"><span>接口风格</span><span class="hint">chat/completions 是通用写法；responses 是新版接口，豆包方舟常用。</span><select id="apiStyle"><option value="chat">chat/completions</option><option value="responses">responses</option></select></label></div>
 <label class="field"><span>温度 Temperature</span><span class="hint" id="apiTempHint">越高越放得开，0–2。</span><input type="number" id="apiTemp" step="0.05" min="0" max="2" value="1.0" /></label>
-<div class="field"><span>思考强度</span><span class="hint">关闭 = 不推理、直接回答；自动 = 开思考但不指定档位，想多久模型自己定；低 / 中 / 高 会把思考强度一起发给接口。</span>
+<label class="field"><span>Top P</span><span class="hint">0–1。留空 = 不设置，跟随模型默认。</span><input type="number" id="apiTopP" step="0.01" min="0" max="1" placeholder="不设置" /></label>
+<label class="field"><span>上下文消息数量</span><span class="hint">留空 = 无限制。日记每回合只发一条系统消息加一条简报，这项先存着，暂不影响生成。</span><input type="number" id="apiContext" step="1" min="0" max="100" placeholder="无限制" /></label>
+<div class="field"><span>思考强度</span><span class="hint">关闭 = 不推理、直接回答；自动 = 开思考但不指定档位，想多久模型自己定；低 / 中 / 高 会把思考强度一起发给接口；自定 = 按你填的 token 预算封顶（接口不支持时会报它自己的错）。</span>
 <div class="think">
 <p class="think-title font-diary">💡 <span id="apiThinkTitle">关闭</span></p>
 <p class="think-desc muted" id="apiThinkDesc">关闭推理，直接回答——最快，也最省 token。</p>
-<div class="think-track"><div class="think-rail"></div><div class="think-knob" id="apiThinkKnob"></div><div class="think-stops"><button type="button" data-think="off" aria-label="思考强度：关闭"><span class="think-dot"></span></button><button type="button" data-think="auto" aria-label="思考强度：自动"><span class="think-dot"></span></button><button type="button" data-think="low" aria-label="思考强度：低"><span class="think-dot"></span></button><button type="button" data-think="medium" aria-label="思考强度：中"><span class="think-dot"></span></button><button type="button" data-think="high" aria-label="思考强度：高"><span class="think-dot"></span></button></div></div>
-<div class="think-labels" aria-hidden="true"><span>关闭</span><span>自动</span><span>低</span><span>中</span><span>高</span></div>
+<div class="think-track"><div class="think-rail"></div><div class="think-knob" id="apiThinkKnob"></div><div class="think-stops"><button type="button" data-think="off" aria-label="思考强度：关闭"><span class="think-dot"></span></button><button type="button" data-think="auto" aria-label="思考强度：自动"><span class="think-dot"></span></button><button type="button" data-think="low" aria-label="思考强度：低"><span class="think-dot"></span></button><button type="button" data-think="medium" aria-label="思考强度：中"><span class="think-dot"></span></button><button type="button" data-think="high" aria-label="思考强度：高"><span class="think-dot"></span></button><button type="button" data-think="custom" aria-label="思考强度：自定义推理预算"><span class="think-dot"></span></button></div></div>
+<div class="think-labels" aria-hidden="true"><span>关闭</span><span>自动</span><span>低</span><span>中</span><span>高</span><span>自定</span></div>
+<div class="think-budget" id="apiBudgetRow" hidden><span class="muted">推理预算</span><input type="number" id="apiReasoningBudget" step="1" min="1" max="200000" placeholder="例如 8000" aria-label="自定义推理预算（token）" /><span class="muted">token</span></div>
+<p class="muted think-budget-hint" id="apiBudgetHint" hidden>没填预算就只开思考、不封顶，效果和「自动」一样；填了才按预算发给接口。</p>
 </div>
-<select id="apiThinking" hidden><option value="off">关（推荐：跳过自我审查）</option><option value="auto">自动</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select>
+<select id="apiThinking" hidden><option value="off">关（推荐：跳过自我审查）</option><option value="auto">自动</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option><option value="custom">自定</option></select>
+</div>
+<div class="field"><span>流式输出</span><span class="hint">开 = 一边生成一边传回来，等待时能实时看到模型的思考过程和思考等级；关 = 整段写完一次返回（个别不支持流式的接口用这个）。</span>
+<div class="switch-row"><button type="button" class="switch" id="apiStreaming" role="switch" aria-checked="true" aria-label="流式输出"><span class="switch-knob"></span></button><span id="apiStreamingLabel">开</span></div>
 </div>
 <label class="field"><span>最大 Token 数</span><span class="hint">单次回复最多生成多少 token。留空 = 无限制。</span><input type="number" id="apiMaxTokens" placeholder="无限制" /></label>
 </div>
@@ -197,6 +214,12 @@
 </div></div>
 
 <div class="story-stage"><div class="story-log" id="storyLog"></div>
+<div class="live-think" id="liveThink" hidden>
+<div class="live-think-head"><p class="font-diary" id="liveThinkTitle">💡 深度思考（0s）</p><p id="liveThinkLevel"></p></div>
+<p class="muted" id="liveThinkSource"></p>
+<div class="live-think-body" id="liveThinkBody" hidden></div>
+<p class="muted" id="liveThinkNote"></p>
+</div>
 <div class="choice-area" id="choiceArea"></div>
 <form class="live-input" onsubmit="return false;"><p class="muted">玩法提示：A 理智 / B 本能 / C 沉沦 / 「我停不下来」（反应≥70 才出现）/ X 自由低语。X 里写「外部：___」可引入外界变量；达标回合（首篇第 4 回合起、后续篇第 5 回合起，第 13 回合除外）输入停笔意愿可手动收笔；输入「彻底重开」重置回首篇。</p></form>
 </div>
