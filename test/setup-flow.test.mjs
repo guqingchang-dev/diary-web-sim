@@ -158,15 +158,26 @@ $('cfgWeekday').value = '周四';
 set('presetName', '测试卡一');
 $('presetSlots').children[0].click();
 check('空槽存入 1 张', readPresets().length === 1 && readPresets()[0].name === '测试卡一');
-check('网格 1 空白 + 1 用户 + 4 空槽', $('presetGrid').children.length === 6);
+check('网格 1 空白 + 1 内置测试卡 + 1 用户 + 4 空槽', $('presetGrid').children.length === 7);
 for (let i = 2; i <= 5; i++) { set('presetName', '测试卡' + i); $('presetSlots').children[i - 1].click(); }
 check('存满 5 槽', readPresets().length === 5);
 check('满了显示满槽提示', $('presetFullNote').hidden === false);
-check('槽位计数 6 张卡 · 5/5', $('presetCount').textContent.includes('5/5'));
+check('槽位计数 7 张卡 · 5/5', $('presetCount').textContent.includes('5/5'));
 check('满槽后 5 个槽位都没有空位', [...$('presetSlots').children].every(c => !c.className.includes('slot-empty')));
+// 内置测试卡：点套用进表单，校验通过，且不含成人内容词
+$('presetGrid').children[1].children[2].children[0].click();
+check('内置测试卡套用进表单', $('cfgName').value === '雪莉' && $('cfgDate').value === '2017-10-26' && $('cfgWeekday').value === '周四');
+{
+const cfg = { title: $('cfgTitle').value, name: $('cfgName').value, birthDate: $('cfgBirth').value, identityStage: $('cfgStage').value, firstDate: $('cfgDate').value, firstWeekday: $('cfgWeekday').value, firstWeather: $('cfgWeather').value, firstCoreTime: $('cfgCoreTime').value, firstCoreEvent: $('cfgCoreEvent').value, genre: $('cfgGenre').value, medium: $('cfgMedium').value, traces: $('cfgTraces').value, forbidden: $('cfgForbidden').value, protagonist: $('cfgProtagonist').value, style: $('cfgStyle').value, firstScenario: $('cfgScenario').value, evolutionTrack: $('cfgTrack').value, coreParadox: $('cfgParadox').value, tone: $('cfgTone').value };
+check('内置测试卡18项全填', Object.values(cfg).every(v => String(v ?? '').trim()));
+check('内置测试卡核心时段不在凌晨', !String(cfg.firstCoreTime).includes('凌晨'));
+check('内置测试卡核心事件≤80字', String(cfg.firstCoreEvent).length <= 80);
+const blob = Object.values(cfg).join('\n');
+check('内置测试卡不含成人内容词', !/阴茎|阴蒂|阴唇|阴道|肛门|性交|自慰|勃起|射精|轮奸|下药|DSD|恶堕|重口|色情/.test(blob));
+}
 // 套用：改一个字段，点用户卡的套用，字段回来了
 set('cfgTone', '改掉了');
-$('presetGrid').children[1].children[2].children[0].click();
+$('presetGrid').children[2].children[2].children[0].click();
 check('套用把表单恢复成预设', $('cfgTone').value === '克制');
 // 点两次覆盖：点槽位 1 一次套用并武装，再改字段点一次覆盖
 $('presetSlots').children[0].click();
@@ -175,11 +186,11 @@ set('cfgTone', '新基调');
 $('presetSlots').children[0].click();
 check('点两次覆盖成功', readPresets()[0].config.tone === '新基调');
 // 删除：点删除再点确认
-$('presetGrid').children[1].children[2].children[2].click();
-$('presetGrid').children[1].children[2].children[0].click();
+$('presetGrid').children[2].children[2].children[2].click();
+$('presetGrid').children[2].children[2].children[0].click();
 check('删除后剩 4 张', readPresets().length === 4);
 // 编辑：点编辑进编辑态，改名保存
-$('presetGrid').children[1].children[2].children[1].click();
+$('presetGrid').children[2].children[2].children[1].click();
 check('编辑态显示编辑条', $('presetEditBar').hidden === false);
 set('presetName', '改名卡');
 $('presetSaveEditBtn').click();

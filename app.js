@@ -583,7 +583,7 @@ if (ui.busy) return;
 ui.mode = mode;
 if (mode === 'live' && (!ui.api.baseUrl ||!ui.api.model)) { alert('先在「模型设置」里填 baseUrl、模型名和 Key（只存本地）。也可以先点「离线模拟器直接开玩」。'); openApiModal(); return;}
 const config = readConfigFromForm();
-if (!config.firstDate) { alert('先填首篇日期（YYYY-MM-DD），再开玩。预设是空的，卡带得你自己填。'); return; }
+if (!config.firstDate) { alert('先填首篇日期（YYYY-MM-DD），再开玩。或者点一张预设卡套用。'); return; }
 if (!ui.engineText) { try { ui.engineText = await (await fetch(ENGINE_URL)).text();} catch { alert('读不到 engine/engine-3.2.56.md，请用 http.server 打开，不要直接 file:// 打开（fetch 会被浏览器拦）。'); return;}}
 ui.state = initialState(config); ui.state.turns = [];
 showView('play'); ui.busy = true; renderAll();
@@ -718,7 +718,7 @@ function showPresetError(text) { const e = $('#presetSaveError'); e.textContent 
 function showPresetNotice(text) { const n = $('#presetSaveNotice'); n.textContent = text; n.hidden = false; const e = $('#presetSaveError'); e.hidden = true; }
 function renderPresetGrid() {
 const grid = $('#presetGrid'); grid.innerHTML = '';
-$('#presetCount').textContent = `${1 + ui.userPresets.length} 张卡 · 我的槽位 ${ui.userPresets.length}/5`;
+$('#presetCount').textContent = `${PRESETS.length + ui.userPresets.length} 张卡 · 我的槽位 ${ui.userPresets.length}/5`;
 const current = readConfigFromForm();
 const mkCard = (title, meta, badge, actions) => {
 const card = document.createElement('article'); card.className = 'preset-card' + (badge === '已套用' ? ' active' : '');
@@ -735,6 +735,11 @@ return card;
 grid.appendChild(mkCard('空白卡带 · 自己填', '空白模板 · 表单自己填', sameConfig(current, PRESETS[0]) ? '已套用' : '', [
 { cls: 'preset-apply', label: '▶ 套用', onClick: () => { fillForm(PRESETS[0]); ui.presetEditing = null; renderPresets(); } },
 ]));
+for (const p of PRESETS.slice(1)) {
+grid.appendChild(mkCard(p.label || p.name, `${p.name} · ${p.firstDate || '未填日期'} · 已去成人内容`, sameConfig(current, p) ? '已套用' : '测试用', [
+{ cls: 'preset-apply', label: '▶ 套用', onClick: () => { fillForm(p); ui.presetEditing = null; renderPresets(); } },
+]));
+}
 for (const p of ui.userPresets) {
 const active = sameConfig(current, p.config);
 const isDel = ui.presetConfirmDelete === p.id;
@@ -780,7 +785,7 @@ box.appendChild(b);
 }
 function refreshPresetSelect() {
 const sel = $('#presetSelect'); const prev = sel.value;
-sel.innerHTML = PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join('') + ui.userPresets.map(p => `<option value="user:${p.id}">${p.name}</option>`).join('');
+sel.innerHTML = PRESETS.map(p => `<option value="${p.id}">${p.label || p.name}</option>`).join('') + ui.userPresets.map(p => `<option value="user:${p.id}">${p.name}</option>`).join('');
 sel.value = [...sel.options].some(o => o.value === prev) ? prev : PRESETS[0].id;
 }
 function renderPresets() { renderPresetGrid(); renderPresetSlots(); refreshPresetSelect(); }

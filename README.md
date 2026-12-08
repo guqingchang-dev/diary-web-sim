@@ -7,7 +7,7 @@
 把作者的日记引擎 3.2.56 做成独立静态网页版，结合空间「日记AI游戏」的程序设计：
 
 - 引擎原文一字不改：`engine/engine-3.2.56.md`（中文 318 行）、`engine/engine-3.2.56-mixed.md`（中英混搭 318 行）。
-- 卡带预设留空：`engine/presets.js` 只有一个空白模板，不含任何角色卡带。作者的要求：预设不进仓库，自己在首页填；填好只存在你自己的浏览器本地，不会上传。
+- 卡带预设：`engine/presets.js` 有一个空白模板和一张已去成人内容的测试版雪莉卡（按空间槽位 1 的结构写，解剖、性相关、药物、袭击内容全部删掉，只留身份、居住、家庭、性格、首篇日期与处境）；真卡带不进仓库，自己在首页填；填好只存在你自己的浏览器本地，不会上传。
 - 单主角第一人称日记，13 回合一篇，六段时段，Tier 0–∞，Step 0–7 结算，A/B/C/X，「我停不下来」，蝴蝶反噬，灵魂烙印，未兑现的套，Step 7 跨篇清算。
 
 ## 最高原则：程序算数，模型只写字
@@ -54,11 +54,11 @@ API Key 只存在浏览器 `localStorage`，只发给用户在模型设置里填
 | `app.js` | 界面、流程、API 直连（流式 SSE + 深度思考）、预设 5 槽、存档、导出 |
 | `engine/diary-core.js` | 程序结算核心（Step 0–7、日期、台账、防复读） |
 | `engine/diary-prompt.js` | 系统提示词拼装、任务简报、JSON 校验、离线草稿 |
-| `engine/presets.js` | 空白卡带模板（预设留空，自己填；不含角色卡带） |
+| `engine/presets.js` | 空白卡带模板 + 一张已去成人内容的测试版雪莉卡（真卡带不进仓库） |
 | `engine/engine-3.2.56.md` | 引擎原文中文版，一字未改 |
 | `engine/engine-3.2.56-mixed.md` | 引擎原文中英混搭版，一字未改 |
 | `test/core.test.mjs` | 结算单测（`node test/core.test.mjs`，15 组） |
-| `test/setup-flow.test.mjs` | 流程测试：跑真实 `app.js`（DOM stub + mock fetch），59 组——预设存/套用/覆盖/删/清空、请求体字段、流式 SSE 解析、思考自定预算、流式回退、离线开玩（`node test/setup-flow.test.mjs`） |
+| `test/setup-flow.test.mjs` | 流程测试：跑真实 `app.js`（DOM stub + mock fetch），64 组——内置测试卡套用/校验/无成人内容词、预设存/套用/覆盖/删/清空、请求体字段、流式 SSE 解析、思考自定预算、流式回退、离线开玩（`node test/setup-flow.test.mjs`） |
 | `.nojekyll` | GitHub Pages 直出标记 |
 
 ## 已知未实测项（诚实标注，不盖）
