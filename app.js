@@ -66,8 +66,20 @@ budget,
 }
 class ProviderError extends Error {}
 class StreamFallback extends Error {}
+// Failed to fetch 是浏览器连不上 / 被 CORS 拦，HTTP 状态码根本没回来。
+// 用 no-cors 探一下分个类：探得通 = 接口不允许网页直连（换服务商）；探不通 = 网络/DNS 被拦或地址打错。
+async function fetchWithDiag(url, init) {
+try { return await fetch(url, init); }
+catch (e) {
+if (!(e instanceof TypeError)) throw e;
+let diag;
+try { await fetch(url, { method: 'GET', mode: 'no-cors' }); diag = '浏览器能连通这个地址，但接口不允许网页直接调用。AMD 的接口就是这种情况，换 DeepSeek 或火山方舟。'; }
+catch { diag = '浏览器连不上这个地址：检查 baseUrl 有没有打错，网络能不能打开这个接口。'; }
+throw new Error(`连不上模型接口（${e.message}）。${diag}`);
+}
+}
 async function postJson(url, body, headers) {
-const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+const res = await fetchWithDiag(url, { method: 'POST', headers, body: JSON.stringify(body) });
 const text = await res.text();
 if (!res.ok) {
 let detail = text.slice(0, 200);
@@ -105,7 +117,7 @@ nl = buffer.indexOf('\n');
 flush();
 }
 async function streamChat(url, body, headers, sink) {
-const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+const res = await fetchWithDiag(url, { method: 'POST', headers, body: JSON.stringify(body) });
 if (!res.ok) throw new StreamFallback();
 let text = '', reasoning = '', finishReason = null;
 await readSseEvents(res, ev => {
@@ -121,7 +133,7 @@ if (delta.content) { text += delta.content; sink?.onWriting?.(); }
 return { text, reasoning, finishReason };
 }
 async function streamResponses(url, body, headers, sink) {
-const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+const res = await fetchWithDiag(url, { method: 'POST', headers, body: JSON.stringify(body) });
 if (!res.ok) throw new StreamFallback();
 let text = '', reasoning = '', status = null, incompleteReason = null;
 await readSseEvents(res, ev => {
