@@ -58,7 +58,7 @@ API Key 只存在浏览器 `localStorage`，只发给用户在模型设置里填
 | `engine/engine-3.2.56.md` | 引擎原文中文版，一字未改 |
 | `engine/engine-3.2.56-mixed.md` | 引擎原文中英混搭版，一字未改 |
 | `test/core.test.mjs` | 结算单测（`node test/core.test.mjs`，15 组） |
-| `test/setup-flow.test.mjs` | 流程测试：跑真实 `app.js`（DOM stub + mock fetch），67 组——内置测试卡套用/校验/无成人内容词、预设存/套用/覆盖/删/清空、请求体字段、流式 SSE 解析、思考自定预算、流式回退、完整请求体被拒时最小请求体重试、离线开玩（`node test/setup-flow.test.mjs`） |
+| `test/setup-flow.test.mjs` | 流程测试：跑真实 `app.js`（DOM stub + mock fetch），67 组——内置测试卡套用/校验/无成人内容词、预设存/套用/覆盖/删/清空、请求体字段、流式 SSE 解析、思考自定预算、流式回退、完整请求体被拒时最小请求体重试、离线开玩。另：请求超时 600 秒且覆盖响应体读取（之前只管发请求不管读响应，慢模型会无声卡住）（`node test/setup-flow.test.mjs`） |
 | `.nojekyll` | GitHub Pages 直出标记 |
 
 ## 已知未实测项（诚实标注，不盖）

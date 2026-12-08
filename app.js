@@ -70,10 +70,10 @@ class StreamFallback extends Error {}
 // 用 no-cors 探一下分个类：探得通 = 接口不允许网页直连（换服务商）；探不通 = 网络/DNS 被拦或地址打错。
 async function fetchWithDiag(url, init) {
 const ctrl = new AbortController();
-const timer = setTimeout(() => ctrl.abort(), 180000);
+const timer = setTimeout(() => ctrl.abort(), 600000);
 try { return await fetch(url, { ...init, signal: ctrl.signal }); }
 catch (e) {
-if (e && e.name === 'AbortError') throw new Error('连不上模型接口：180 秒没回音。接口地址或 Key 可能不对（Agent Plan 的 Key 只认 /api/plan/v3，普通按量 Key 只认 /api/v3），或者网络被拦了。推理模型单次生成可能要几分钟，超时也可能是模型还在想。');
+if (e && e.name === 'AbortError') throw new Error('连不上模型接口：600 秒没回音。接口地址或 Key 可能不对（Agent Plan 的 Key 只认 /api/plan/v3，普通按量 Key 只认 /api/v3），或者网络被拦了。推理模型单次生成可能要几分钟，超时也可能是模型还在想。');
 if (!(e instanceof TypeError)) throw e;
 let diag;
 try {
@@ -87,9 +87,17 @@ throw new TypeError(`连不上模型接口（${e.message}）。${diag}`);
 }
 finally { clearTimeout(timer); }
 }
+// 响应体也要设上限：fetch 在收到响应头时就返回，身体读多久原来是不设防的——
+// 慢模型会让 res.text() 一直挂着，既不报错也不出字。
+async function readTextWithTimeout(res) {
+let timer;
+try {
+return await Promise.race([res.text(), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('连不上模型接口：600 秒没读完响应。推理模型单次生成可能要几分钟，超时也可能是模型还在想；也可能是这个接口的响应浏览器读不到。')), 600000); })]);
+} finally { clearTimeout(timer); }
+}
 async function postJson(url, body, headers) {
 const res = await fetchWithDiag(url, { method: 'POST', headers, body: JSON.stringify(body) });
-const text = await res.text();
+const text = await readTextWithTimeout(res);
 if (!res.ok) {
 let detail = text.slice(0, 200);
 try { const j = JSON.parse(text); detail = j.error?.message ?? j.message ?? detail; } catch {}
