@@ -18,10 +18,19 @@
 <main class="shell">
 
 <section class="page" id="viewSetup">
+<div class="cover-wrap">
+<img src="./assets/cover.webp" alt="雨夜窗前，一部亮着空白日记页的手机放在深色书桌上" class="cover-img" />
+</div>
 <div class="hero">
 <p class="eyebrow">DIARY ENGINE · V3.2.56 · 纯静态站，无后端</p>
-<h1>凌晨 00:00–02:00，<br />她坐下来，<em>把今天写下来。</em></h1>
+<h1 class="font-diary">凌晨 00:00–02:00，<br />她坐下来，<em>把今天写下来。</em></h1>
 <p class="hero-lead">程序算数，模型只写字。反应、抗拒、承受、Tier、蝴蝶、Step 7，全部由浏览器里的 JS 算死；模型只负责写 A 面日记正文、B 面场外切片和 Step 7 的几句创意文本，回来还要过程序的校验。</p>
+<p class="hero-lead">你不是主角。你是她脑子里那个压不住的声音——她的潜意识。每个深夜 00:00 到 02:00，十二个回合，你只能在她停笔的间隙低语：让她删掉、让她写细、或者让她别再装了。你改不了已经发生的事，只能改她如何记录、承认和带着它活下去。</p>
+<ul class="hero-points">
+<li>三条刻度——反应 / 抗拒 / 承受——决定她每一夜滑向哪里；冲过阈值会埋下延迟反噬，蝴蝶变形随时引爆。</li>
+<li>Tier 只会把她剥得更薄：每一层跃迁都写死一项回不去的功能损失，灵魂烙印跨篇累积、永不消失。</li>
+<li>每夜以 Step 7 跨篇清算收尾：结局、烙印、下篇种子一起结算，翻页就是下一天的凌晨。</li>
+</ul>
 </div>
 
 <div class="resume-banner" id="resumeBanner" hidden>
@@ -31,47 +40,113 @@
 <button class="btn ghost compact-btn" id="clearSaveBtn" type="button">清空存档</button>
 </div></div>
 
-<div class="setup-stack">
-<article class="card"><div class="card-head"><span class="step-num">01</span><div><h2>卡带：今晚写谁的日记</h2><p>预设留空，自己填。卡带不进仓库，填好只存在你自己的浏览器里。</p></div></div>
-<label class="field"><span>预设卡带</span><select id="presetSelect"></select></label>
-<div class="grid two">
-<label class="field"><span>游戏标题</span><input type="text" id="cfgTitle" /></label>
-<label class="field"><span>主角名</span><input type="text" id="cfgName" /></label>
-<label class="field"><span>生日 YYYY-MM-DD</span><input type="text" id="cfgBirth" /></label>
-<label class="field"><span>身份阶段</span><input type="text" id="cfgStage" /></label>
-<label class="field"><span>首篇日期 YYYY-MM-DD</span><input type="text" id="cfgDate" /></label>
-<label class="field"><span>首篇星期</span><select id="cfgWeekday"><option>周一</option><option>周二</option><option>周三</option><option>周四</option><option>周五</option><option>周六</option><option>周日</option></select></label>
-<label class="field"><span>首篇天气</span><input type="text" id="cfgWeather" /></label>
-<label class="field"><span>首篇核心时段（不得选凌晨）</span><input type="text" id="cfgCoreTime" /></label>
+<form class="setup-form" onsubmit="return false;">
+
+<section aria-label="预选卡带" class="setup-section">
+<div class="section-head"><h2 class="font-diary">预选卡带</h2><span class="muted">1 张卡 · 空白模板</span></div>
+<p class="muted">点卡片上的「套用」整份套进下面的表单，套完每一项照样能改；不套用也没关系，游戏就按表单里现在的内容开始。卡带不进仓库，填好只存在你自己的浏览器里。</p>
+<div class="preset-grid">
+<article class="preset-card">
+<div class="preset-top"><span class="preset-title font-diary">空白卡带 · 自己填</span><span class="preset-badge">空白</span></div>
+<p class="preset-meta">空白模板 · 表单自己填</p>
+<div class="preset-actions"><button type="button" class="preset-apply" onclick="var s=document.getElementById('presetSelect');s.value='blank';s.dispatchEvent(new Event('change'))">▶ 套用</button></div>
+</article>
 </div>
-<label class="field"><span>首篇核心事件（≤80字）</span><input type="text" id="cfgCoreEvent" /></label>
+<select id="presetSelect" hidden></select>
+</section>
+
+<section aria-label="基本设定" class="card">
+<h2 class="font-diary">基本</h2>
+<div class="form-grid">
+<label class="field"><span>游戏标题</span><span class="hint">显示在日记标题上。</span><input type="text" id="cfgTitle" /></label>
+<label class="field"><span>主角名</span><span class="hint">日记里“我”的名字。</span><input type="text" id="cfgName" /></label>
+<label class="field"><span>生日 YYYY-MM-DD</span><span class="hint">用来算首篇那天她几岁。</span><input type="text" id="cfgBirth" /></label>
+<label class="field"><span>身份阶段</span><span class="hint">一句话：她现在处在人生的哪一段。</span><input type="text" id="cfgStage" /></label>
+</div>
+</section>
+
+<section aria-label="首篇锚点" class="card">
+<h2 class="font-diary">首篇</h2>
+<div class="form-grid">
+<label class="field"><span>首篇日期 YYYY-MM-DD</span><span class="hint">首篇回忆的那一天，之后按跨度推算。</span><input type="text" id="cfgDate" /></label>
+<label class="field"><span>首篇星期</span><span class="hint">按首篇日期对上。</span><select id="cfgWeekday"><option>周一</option><option>周二</option><option>周三</option><option>周四</option><option>周五</option><option>周六</option><option>周日</option></select></label>
+<label class="field"><span>首篇天气</span><span class="hint">当时那段的天气。</span><input type="text" id="cfgWeather" /></label>
+<label class="field"><span>首篇核心时段</span><span class="hint">不得选凌晨 00:00–02:00。</span><input type="text" id="cfgCoreTime" /></label>
+</div>
+<label class="field"><span>首篇核心事件（≤80字）</span><span class="hint">当时在哪、发生了什么，一句话写死，全篇围着它写。</span><input type="text" id="cfgCoreEvent" /></label>
+</section>
+
+<section aria-label="卡带正文" class="card">
+<h2 class="font-diary">卡带正文</h2>
+<div class="stack">
 <label class="field"><span>题材</span><input type="text" id="cfgGenre" /></label>
-<label class="field"><span>叙事介质</span><input type="text" id="cfgMedium" /></label>
+<label class="field"><span>叙事介质</span><span class="hint">她用什么写日记：本子、手机、备忘录……介质有自己的痕迹和规矩。</span><input type="text" id="cfgMedium" /></label>
 <label class="field"><span>介质痕迹</span><input type="text" id="cfgTraces" /></label>
 <label class="field"><span>禁用清单</span><input type="text" id="cfgForbidden" /></label>
-<label class="field"><span>主角-你（身份/体貌/认知）</span><textarea id="cfgProtagonist" rows="6"></textarea></label>
-<label class="field"><span>文风设定</span><textarea id="cfgStyle" rows="4"></textarea></label>
-<label class="field"><span>首篇初始处境</span><textarea id="cfgScenario" rows="6"></textarea></label>
-<label class="field"><span>涌现演进轨道</span><input type="text" id="cfgTrack" /></label>
-<label class="field"><span>核心悖论</span><textarea id="cfgParadox" rows="3"></textarea></label>
+<label class="field"><span>主角-你（身份/体貌/认知）</span><span class="hint">她是谁、长什么样、怎么看自己和自己的身体。写机制、不写标签。</span><textarea id="cfgProtagonist" rows="6"></textarea></label>
+<label class="field"><span>文风设定</span><span class="hint">日记的口吻：像谁在写、直白到什么程度、禁哪些遮掩词。</span><textarea id="cfgStyle" rows="4"></textarea></label>
+<label class="field"><span>首篇初始处境</span><span class="hint">首篇开局的完整处境：日期、天气、当时核心事件、当日底色、凌晨落笔处境。</span><textarea id="cfgScenario" rows="6"></textarea></label>
+<label class="field"><span>涌现演进轨道</span><span class="hint">她一轮一轮往哪里滑：被动遭遇 → 遮掩 → 留破绽 → 主动加码 → 拆边界 → 循环。</span><input type="text" id="cfgTrack" /></label>
+<label class="field"><span>核心悖论</span><span class="hint">她身上那对互相拉扯、谁也赢不了的冲动。</span><textarea id="cfgParadox" rows="3"></textarea></label>
 <label class="field"><span>尺度基调</span><input type="text" id="cfgTone" /></label>
-</article>
+</div>
+</section>
 
-<article class="card"><div class="card-head"><span class="step-num">02</span><div><h2>模型设置（只存本地）</h2><p>Key 只存在浏览器 localStorage，只发给下面填的那个 endpoint。离线玩可以先不填。</p></div></div>
-<p class="muted" id="apiKeyState">未填 Key</p>
-<p class="muted">入口：DeepSeek / 火山方舟豆包 / 自定义 OpenAI 兼容（含 AMD Token Factory）。点右上角「⚡ 模型设置」填写；AMD 示例点设置里的按钮一键填 Base URL 与模型名，Key 自己贴。</p>
-</article>
-
-<article class="card"><div class="card-head"><span class="step-num">03</span><div><h2>三种玩法</h2><p>离线先验结算，API 再跑正文，Prompt 拿去别的端也能跑。</p></div></div>
-<div class="launch-card"><div class="launch-copy"><b>选一种方式推开这扇门</b><span>点下方任意入口，直接切入沉浸界面。</span></div>
+<article class="card" id="apiModal" aria-label="模型设置">
+<div class="api-head">
+<div class="api-head-copy"><h2 class="font-diary">模型设置 · 谁来写这本日记</h2>
+<p class="muted">默认不用填任何东西也可以离线玩。想让模型写正文，就选 DeepSeek、火山引擎方舟或自定义，把 API key 填进来——key 只保存在这台设备的浏览器 localStorage 里，页面上不会再显示出来。切来源只影响之后新写的回合。</p></div>
+<button class="btn ghost compact-btn" id="closeApiBtn" type="button">收起</button>
+</div>
+<div id="apiCardBody">
+<p class="api-current">当前生效：<b id="apiCurrentLabel">未设置</b></p>
+<div class="provider-grid" role="radiogroup" aria-label="模型来源">
+<label class="provider-card"><input type="radio" name="api-provider" value="deepseek" /><span><b>DeepSeek</b><i>用你自己的 DeepSeek 账号</i></span></label>
+<label class="provider-card"><input type="radio" name="api-provider" value="volcengine" /><span><b>火山引擎方舟</b><i>用你自己的方舟接入点</i></span></label>
+<label class="provider-card"><input type="radio" name="api-provider" value="custom" /><span><b>自定义</b><i>任意 OpenAI 兼容接口，自己填地址</i></span></label>
+</div>
+<select id="apiProvider" hidden><option value="deepseek">DeepSeek</option><option value="volcengine">火山引擎方舟（豆包）</option><option value="custom">自定义 OpenAI 兼容</option></select>
+<div class="stack">
+<label class="field"><span>API Key</span><span class="hint" id="apiKeyHint">粘贴你的 API Key，只存本地浏览器。</span><input type="password" id="apiKey" placeholder="sk-…" autocomplete="off" /></label>
+<p class="muted api-keyline"><span id="apiKeyState">未填 Key</span><button type="button" class="link-btn" id="clearApiKeyBtn" hidden>清除已存的 Key</button></p>
+<label class="field"><span>接口地址</span><span class="hint" id="apiBaseHint">OpenAI 兼容接口地址（不要带 /chat/completions）。</span><input type="text" id="apiBase" placeholder="https://api.deepseek.com" /></label>
+<label class="field"><span>模型</span><span class="hint" id="apiModelHint">接口那边的模型名，照对方文档填。</span><input type="text" id="apiModel" placeholder="deepseek-chat" /></label>
+<div id="apiStyleRow"><label class="field"><span>接口风格</span><span class="hint">chat/completions 是通用写法；responses 是新版接口，豆包方舟常用。</span><select id="apiStyle"><option value="chat">chat/completions</option><option value="responses">responses</option></select></label></div>
+<label class="field"><span>温度 Temperature</span><span class="hint" id="apiTempHint">越高越放得开，0–2。</span><input type="number" id="apiTemp" step="0.05" min="0" max="2" value="1.0" /></label>
+<div class="field"><span>思考强度</span><span class="hint">关闭 = 不推理、直接回答；自动 = 开思考但不指定档位，想多久模型自己定；低 / 中 / 高 会把思考强度一起发给接口。</span>
+<div class="think">
+<p class="think-title font-diary">💡 <span id="apiThinkTitle">关闭</span></p>
+<p class="think-desc muted" id="apiThinkDesc">关闭推理，直接回答——最快，也最省 token。</p>
+<div class="think-track"><div class="think-rail"></div><div class="think-knob" id="apiThinkKnob"></div><div class="think-stops"><button type="button" data-think="off" aria-label="思考强度：关闭"><span class="think-dot"></span></button><button type="button" data-think="auto" aria-label="思考强度：自动"><span class="think-dot"></span></button><button type="button" data-think="low" aria-label="思考强度：低"><span class="think-dot"></span></button><button type="button" data-think="medium" aria-label="思考强度：中"><span class="think-dot"></span></button><button type="button" data-think="high" aria-label="思考强度：高"><span class="think-dot"></span></button></div></div>
+<div class="think-labels" aria-hidden="true"><span>关闭</span><span>自动</span><span>低</span><span>中</span><span>高</span></div>
+</div>
+<select id="apiThinking" hidden><option value="off">关（推荐：跳过自我审查）</option><option value="auto">自动</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select>
+</div>
+<label class="field"><span>最大 Token 数</span><span class="hint">单次回复最多生成多少 token。留空 = 无限制。</span><input type="number" id="apiMaxTokens" placeholder="无限制" /></label>
+</div>
 <div class="launch-bar">
-<button class="btn primary big-btn" id="startOfflineBtn" type="button">🏚️ 离线模拟器直接开玩 →</button>
+<button class="btn primary" id="saveApiBtn" type="button">保存模型设置</button>
+<button class="btn ghost" id="amdPresetBtn" type="button">填 AMD Token Factory 示例</button>
+</div>
+<p class="api-note" id="apiNote" role="status" hidden></p>
+<p class="muted">AMD 示例：Base URL https://developer.amd.com.cn/radeon/api/v1，模型名以 AMD 官方列表为准一字不差，思考关 = reasoning_effort none。火山方舟：Base URL https://ark.cn-beijing.volces.com/api/v3，模型填你的 endpoint ID（ep-…）。</p>
+</div>
+</article>
+
+<section aria-label="开始游戏" class="card">
+<h2 class="font-diary">开始游戏</h2>
+<p class="muted">离线先验结算，API 再跑正文，Prompt 拿去别的端也能跑。</p>
+<div class="launch-stack">
+<button class="btn primary btn-xl" id="startOfflineBtn" type="button">▶ 离线模拟器直接开玩</button>
+<div class="launch-bar">
 <button class="btn accent-outline big-btn" id="startApiBtn" type="button">⚡ 用自填 API 实跑</button>
 <button class="btn ghost big-btn" id="goPromptBtn" type="button">📋 生成官端 DM Prompt</button>
-</div></div>
-<div class="mcp-box" id="mcpBox" hidden><p>这是一个纯静态站，没有服务器、没有 MCP 服务端。想把它挂到 GitHub Pages：把整个文件夹推到仓库，Settings → Pages → Branch 选 main / 根目录，打开给出的网址就能玩。进度存在浏览器本地，换设备要先「导出存档 JSON」再到新设备「导入」。</p></div>
-</article>
 </div>
+</div>
+<div class="mcp-box" id="mcpBox" hidden><p>这是一个纯静态站，没有服务器、没有 MCP 服务端。想把它挂到 GitHub Pages：把整个文件夹推到仓库，Settings → Pages → Branch 选 main / 根目录，打开给出的网址就能玩。进度存在浏览器本地，换设备要先「导出存档 JSON」再到新设备「导入」。</p></div>
+</section>
+
+</form>
 </section>
 
 <section class="page theater-page" id="viewPlay" hidden>
@@ -128,27 +203,6 @@
 </section>
 
 </main>
-
-<div class="modal" id="apiModal" hidden><div class="modal-card">
-<h2>模型设置</h2>
-<p class="muted">Key 只存本地浏览器 localStorage，只发给下面填的 endpoint，绝不发给别处。示例里不写真实 Key。</p>
-<label class="field"><span>服务商</span><select id="apiProvider"><option value="deepseek">DeepSeek</option><option value="volcengine">火山方舟（豆包）</option><option value="custom">自定义 OpenAI 兼容</option></select></label>
-<label class="field"><span>Base URL</span><input type="text" id="apiBase" placeholder="https://api.deepseek.com" /></label>
-<label class="field"><span>模型名（一字不差）</span><input type="text" id="apiModel" placeholder="deepseek-chat" /></label>
-<label class="field"><span>API Key</span><input type="password" id="apiKey" placeholder="只存本地，自己贴" autocomplete="off" /></label>
-<div class="grid two">
-<label class="field"><span>接口风格</span><select id="apiStyle"><option value="chat">chat/completions</option><option value="responses">responses</option></select></label>
-<label class="field"><span>Temperature</span><input type="number" id="apiTemp" step="0.1" min="0" max="2" value="1.0" /></label>
-<label class="field"><span>思考</span><select id="apiThinking"><option value="off">关（推荐：跳过自我审查）</option><option value="auto">自动</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></label>
-<label class="field"><span>Max Tokens（留空用默认）</span><input type="number" id="apiMaxTokens" placeholder="4000" /></label>
-</div>
-<div class="launch-bar">
-<button class="btn ghost" id="amdPresetBtn" type="button">填 AMD Token Factory 示例</button>
-<button class="btn primary" id="saveApiBtn" type="button">保存到本地</button>
-<button class="btn ghost" id="closeApiBtn" type="button">关闭</button>
-</div>
-<p class="muted">AMD 示例：Base URL https://developer.amd.com.cn/radeon/api/v1，模型名以 AMD 官方列表为准一字不差，思考关 = reasoning_effort none。火山方舟：Base URL https://ark.cn-beijing.volces.com/api/v3，模型填你的 endpoint ID（ep-…）。</p>
-</div></div>
 
 <script type="module" src="./app.js"></script>
 </body>

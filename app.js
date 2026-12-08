@@ -380,27 +380,73 @@ setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function exportSave() { if (ui.state) download('diary-save.json', JSON.stringify({ v: 1, mode: ui.mode, state: ui.state}, null, 2), 'application/json');}
 
-// ---------- API 设置弹窗 ----------
-function openApiModal() { syncApiForm(); $('#apiModal').hidden = false;}
-function closeApiModal() { $('#apiModal').hidden = true;}
+// ---------- API 设置（开局页 inline 卡片，照空间 ApiSettingsPanel） ----------
+// 服务商单选卡 + 思考滑杆是页面上的控件；隐藏的 select（#apiProvider /
+// #apiThinking）只负责和旧的读写口径保持一致，值由下面的同步函数维护。
+const PROVIDER_META = {
+deepseek: { label: 'DeepSeek', keyHint: '在 platform.deepseek.com 的 API keys 里创建，粘进来。', baseHint: '默认 https://api.deepseek.com，一般不用改；走中转就填中转地址（不要带 /chat/completions）。', modelHint: '默认 deepseek-chat；想要推理模型就填 deepseek-reasoner。', tempHint: '越高越放得开，0–2。DeepSeek 官方给创作类推荐 1.3。', styleRow: false },
+volcengine: { label: '火山引擎方舟', keyHint: '在火山引擎方舟控制台的 API Key 管理里创建，粘进来。', baseHint: '默认 https://ark.cn-beijing.volces.com/api/v3，一般不用改。', modelHint: '填方舟控制台里建的接入点 ID（ep- 开头），或你账号可直接调用的模型 ID。', tempHint: '越高越放得开，0–2。', styleRow: true },
+custom: { label: '自定义', keyHint: '粘贴你的 API Key，只存本地浏览器。', baseHint: 'OpenAI 兼容接口地址（不要带 /chat/completions）。', modelHint: '接口那边的模型名，照对方文档填。', tempHint: '越高越放得开，0–2。', styleRow: true },
+};
+const THINK_ORDER = ['off', 'auto', 'low', 'medium', 'high'];
+const THINK_META = {
+off: { title: '关闭', desc: '关闭推理，直接回答——最快，也最省 token。' },
+auto: { title: '自动', desc: '开启推理，但不指定档位——想多久由模型自己决定。' },
+low: { title: '低', desc: '浅想一下就落笔，快，质量略让一步。' },
+medium: { title: '中', desc: '认真想一轮再落笔，速度和质量取个平衡。' },
+high: { title: '高', desc: '想得最深再落笔，最慢，也最费 token。' },
+};
+function providerValue() { const r = document.querySelector('input[name="api-provider"]:checked'); return r? r.value: $('#apiProvider').value;}
+function applyProviderUI(provider) {
+const meta = PROVIDER_META[provider] || PROVIDER_META.custom;
+$$('input[name="api-provider"]').forEach(r => { r.checked = r.value === provider;});
+$('#apiProvider').value = provider;
+$('#apiKeyHint').textContent = ui.api.apiKey? '已经存了一个 key。留空就是不换；粘新 key 进来就是覆盖。': meta.keyHint;
+$('#apiBaseHint').textContent = meta.baseHint;
+$('#apiModelHint').textContent = meta.modelHint;
+$('#apiTempHint').textContent = meta.tempHint;
+$('#apiStyleRow').hidden = !meta.styleRow;
+}
+function syncThinkUI() {
+const v = THINK_ORDER.includes($('#apiThinking').value)? $('#apiThinking').value: 'off';
+$('#apiThinking').value = v;
+const idx = THINK_ORDER.indexOf(v);
+$('#apiThinkKnob').style.left = `${(idx / (THINK_ORDER.length - 1)) * 100}%`;
+$('#apiThinkTitle').textContent = THINK_META[v].title;
+$('#apiThinkDesc').textContent = THINK_META[v].desc;
+$$('[data-think]').forEach(b => b.classList.toggle('active', b.dataset.think === v));
+$$('.think-labels span').forEach((s, i) => s.classList.toggle('active', i === idx));
+}
+function showApiNote(text) { const n = $('#apiNote'); n.textContent = text; n.hidden = false;}
+function openApiModal() { $('#apiCardBody').hidden = false; $('#apiModal').scrollIntoView({ behavior: 'smooth', block: 'start'});}
+function closeApiModal() { $('#apiCardBody').hidden = true;}
 function syncApiForm() {
-$('#apiProvider').value = ui.api.provider;
-$('#apiBase').value = ui.api.baseUrl; $('#apiModel').value = ui.api.model; $('#apiKey').value = ui.api.apiKey;
+$('#apiBase').value = ui.api.baseUrl; $('#apiModel').value = ui.api.model; $('#apiKey').value = '';
 $('#apiStyle').value = ui.api.apiStyle; $('#apiTemp').value = ui.api.temperature; $('#apiThinking').value = ui.api.thinking;
 $('#apiMaxTokens').value = ui.api.maxTokens || '';
+applyProviderUI(ui.api.provider); syncThinkUI();
+const meta = PROVIDER_META[ui.api.provider] || PROVIDER_META.custom;
+$('#apiCurrentLabel').textContent = `${meta.label}（${ui.api.model || '未填模型'}）`;
 $('#apiKeyState').textContent = ui.api.apiKey? '已填 Key（只存本地浏览器，不会上传到任何地方）': '未填 Key';
+$('#clearApiKeyBtn').hidden = !ui.api.apiKey;
 }
 function saveApiForm() {
-ui.api.provider = $('#apiProvider').value;
-ui.api.baseUrl = $('#apiBase').value.trim(); ui.api.model = $('#apiModel').value.trim(); ui.api.apiKey = $('#apiKey').value.trim();
-ui.api.apiStyle = $('#apiStyle').value; ui.api.temperature = parseFloat($('#apiTemp').value) || 1.0;
+ui.api.provider = providerValue();
+ui.api.baseUrl = $('#apiBase').value.trim(); ui.api.model = $('#apiModel').value.trim();
+const k = $('#apiKey').value.trim(); if (k) ui.api.apiKey = k; // 留空 = 不换 key，和空间一致；清 key 走下面的清除按钮
+ui.api.apiStyle = ui.api.provider === 'deepseek'? 'chat': $('#apiStyle').value;
+ui.api.temperature = parseFloat($('#apiTemp').value) || 1.0;
 ui.api.thinking = $('#apiThinking').value; ui.api.maxTokens = parseInt($('#apiMaxTokens').value, 10) || null;
-saveApiCfg(); closeApiModal(); renderHud(); alert('模型设置已保存到本地浏览器。');
+saveApiCfg(); syncApiForm(); renderHud();
+showApiNote('已保存。之后新写的每一页都由所选来源来写；已经写好的回合不变。');
+}
+function clearApiKey() {
+ui.api.apiKey = ''; saveApiCfg(); syncApiForm(); showApiNote('已清除存着的 key。');
 }
 function applyAmdPreset() {
 ui.api.provider = 'custom'; ui.api.baseUrl = 'https://developer.amd.com.cn/radeon/api/v1';
 ui.api.model = 'Qwen/Qwen3-235B-A22B-Instruct-2507'; ui.api.apiStyle = 'chat'; ui.api.thinking = 'off';
-syncApiForm(); alert('已填 AMD Token Factory 示例：Base URL 与模型名按官方写法填好，Key 请你自己贴。注意模型名要一字不差，以 AMD 官方列表为准。');
+syncApiForm(); showApiNote('已填 AMD Token Factory 示例：Base URL 与模型名按官方写法填好，Key 请你自己贴。注意模型名要一字不差，以 AMD 官方列表为准。');
 }
 
 // ---------- 启动 ----------
@@ -429,6 +475,9 @@ catch { alert('存档文件解析失败。');}
 $('#closeApiBtn').onclick = closeApiModal;
 $('#saveApiBtn').onclick = saveApiForm;
 $('#amdPresetBtn').onclick = applyAmdPreset;
+$('#clearApiKeyBtn').onclick = clearApiKey;
+$$('input[name="api-provider"]').forEach(r => r.addEventListener('change', () => { applyProviderUI(r.value); $('#apiNote').hidden = true; }));
+$$('[data-think]').forEach(b => b.addEventListener('click', () => { $('#apiThinking').value = b.dataset.think; syncThinkUI(); }));
 $('#copyPromptBtn').onclick = async () => { try { await navigator.clipboard.writeText($('#dmPromptPreview').textContent); alert('已复制。');} catch { alert('复制失败，请手动全选复制。');}};
 $('#backFromPromptBtn').onclick = () => showView('setup');
 $('#toggleHudBtn').onclick = () => { const d = $('#hudDrawer'); d.hidden =!d.hidden;};

@@ -49,7 +49,7 @@ API Key 只存在浏览器 `localStorage`，只发给用户在模型设置里填
 
 | 文件 | 说明 |
 |---|---|
-| `index.html` | 首页开局 + 沉浸剧场 + 模型设置弹窗 |
+| `index.html` | 首页开局（含 inline 模型设置卡） + 沉浸剧场 |
 | `style.css` | 移动优先样式，HUD 可折叠 |
 | `app.js` | 界面、流程、API 直连、存档、导出 |
 | `engine/diary-core.js` | 程序结算核心（Step 0–7、日期、台账、防复读） |
