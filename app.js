@@ -1,4 +1,4 @@
-// app.js — 日记AI游戏 · 独立网页版（铁床结构）
+// app.js — 日记AI游戏 · 独立网页版
 // 程序算数，模型只写字。无 build，无后端，纯静态。
 import { PRESETS, presetById, SLOT_LABELS} from './engine/presets.js';
 import {
