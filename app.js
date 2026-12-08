@@ -69,14 +69,18 @@ class StreamFallback extends Error {}
 // Failed to fetch 是浏览器连不上 / 被 CORS 拦，HTTP 状态码根本没回来。
 // 用 no-cors 探一下分个类：探得通 = 接口不允许网页直连（换服务商）；探不通 = 网络/DNS 被拦或地址打错。
 async function fetchWithDiag(url, init) {
-try { return await fetch(url, init); }
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), 180000);
+try { return await fetch(url, { ...init, signal: ctrl.signal }); }
 catch (e) {
+if (e && e.name === 'AbortError') throw new Error('连不上模型接口：180 秒没回音。接口地址可能不对（比如方舟地址多了 /plan），或者网络被拦了。');
 if (!(e instanceof TypeError)) throw e;
 let diag;
 try { await fetch(url, { method: 'GET', mode: 'no-cors' }); diag = '浏览器能连通这个地址，但接口不允许网页直接调用。AMD 的接口就是这种情况，换 DeepSeek 或火山方舟。'; }
 catch { diag = '浏览器连不上这个地址：检查 baseUrl 有没有打错，网络能不能打开这个接口。'; }
 throw new Error(`连不上模型接口（${e.message}）。${diag}`);
 }
+finally { clearTimeout(timer); }
 }
 async function postJson(url, body, headers) {
 const res = await fetchWithDiag(url, { method: 'POST', headers, body: JSON.stringify(body) });
@@ -689,7 +693,7 @@ function readRawConfig() {
 const v = id => document.getElementById(id).value.trim();
 return {
 title: v('cfgTitle'), name: v('cfgName'), birthDate: v('cfgBirth'), identityStage: v('cfgStage'),
-firstDate: v('cfgDate'), firstWeekday: v('cfgWeekday'), firstWeather: v('cfgWeather'),
+firstDate: v('cfgDate').replace(/\//g, '-').trim(), firstWeekday: v('cfgWeekday'), firstWeather: v('cfgWeather'),
 firstCoreTime: v('cfgCoreTime'), firstCoreEvent: v('cfgCoreEvent'), genre: v('cfgGenre'), medium: v('cfgMedium'),
 traces: v('cfgTraces'), forbidden: v('cfgForbidden'), protagonist: v('cfgProtagonist'), style: v('cfgStyle'),
 firstScenario: v('cfgScenario'), evolutionTrack: v('cfgTrack'), coreParadox: v('cfgParadox'), tone: v('cfgTone'),

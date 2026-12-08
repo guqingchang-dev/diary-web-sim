@@ -15,12 +15,13 @@ export const SLOT_LABELS = [
 export const SLOT_TIME = Object.fromEntries(SLOT_LABELS.map(s => [s.label, s.time]));
 
 export function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+function normISO(iso) { return String(iso || '').trim().replace(/\//g, '-'); }
 export function fmtDateCN(dateISO, weekday) {
-  const [y = 2024, m = 1, d = 1] = dateISO.split('-').map(Number);
+  const [y = 2024, m = 1, d = 1] = normISO(dateISO).split('-').map(Number);
   return `${y}年${m}月${d}日·${weekday}`;
 }
 function isoToDays(iso) {
-  const [y = 2024, m = 1, d = 1] = iso.split('-').map(Number);
+  const [y = 2024, m = 1, d = 1] = normISO(iso).split('-').map(Number);
   return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
 }
 function daysToISO(days) {
@@ -35,8 +36,8 @@ export function weekdayFor(iso, anchorISO, anchorWeekdayIdx) {
   return WEEKDAYS[idx] ?? '周六';
 }
 export function ageOn(iso, birthISO) {
-  const [y = 2024, m = 1, d = 1] = iso.split('-').map(Number);
-  const [by = 1995, bm = 1, bd = 1] = (birthISO || '1995-01-01').split('-').map(Number);
+  const [y = 2024, m = 1, d = 1] = normISO(iso).split('-').map(Number);
+  const [by = 1995, bm = 1, bd = 1] = normISO(birthISO || '1995-01-01').split('-').map(Number);
   let age = y - by;
   if (m < bm || (m === bm && d < bd)) age -= 1;
   return age;
